@@ -175,7 +175,6 @@ const clue5AnswerAliases={
   "Dada": ["Dadaism"],
   "Pointillism": ["pointillist painting"],
   "Fauvism": ["les fauves"],
-  "De Stijl": ["Neoplasticism"],
   "Op art": ["optical art"],
   "Land art": ["earthworks art"],
   "Tempera": ["egg tempera"],
