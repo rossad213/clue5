@@ -690,7 +690,7 @@ const clue5AnswerAliases={
   "Sperm whale": ["Physeter macrocephalus"],
   "Saltwater crocodile": ["Estuarine crocodile"],
   "Moose": ["Eurasian elk"],
-  "Helix Nebula": ["NGC 7293"],
+  "Helix Nebula": ["NGC 7293","Eye of God"],
   "Horsehead Nebula": ["Barnard 33"],
   "The Great Wave off Kanagawa": ["The Great Wave"],
   "Harbor seal": ["Common seal"],
