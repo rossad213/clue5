@@ -268,9 +268,18 @@ body{background:radial-gradient(ellipse at 50% 0,#302117 0,transparent 46%),#0c0
 .clue5-ad-label{font:11px/1.5 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#b8a990;margin:0 0 12px}
 /* Keep interactive guess controls free of nearby ads on narrow layouts. */
 @media(max-width:1099px){#game .clue5-sidebar-ad{display:none!important}}
-</style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.clue5PushState='load-failed';window.dispatchEvent(new Event('clue5-push-ready'))"></script>
-<script>
+</style><script>
 window.clue5PushState="loading";
+window.clue5PushAttempts=0;
+window.clue5LoadPush=function(){
+ if(window.clue5Push||window.clue5PushLoading||window.clue5SDKLoaded)return;
+ window.clue5PushLoading=true;window.clue5PushState="loading";window.clue5PushAttempts++;
+ window.dispatchEvent(new Event("clue5-push-ready"));
+ const script=document.createElement("script");script.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";script.async=true;
+ script.onload=()=>{window.clue5PushLoading=false;window.clue5SDKLoaded=true;};
+ script.onerror=()=>{script.remove();window.clue5PushLoading=false;window.clue5PushState="load-failed";window.dispatchEvent(new Event("clue5-push-ready"));if(window.clue5PushAttempts<3)setTimeout(window.clue5LoadPush,1500*window.clue5PushAttempts);};
+ document.head.appendChild(script);
+};
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 window.OneSignalDeferred.push(async function(OneSignal){
  if(location.origin!=="https://clue5.io"){window.clue5PushState="origin";window.dispatchEvent(new Event("clue5-push-ready"));return;}
@@ -281,6 +290,7 @@ window.OneSignalDeferred.push(async function(OneSignal){
  window.dispatchEvent(new Event("clue5-push-ready"));
  }catch(err){window.clue5PushState="init-failed";window.clue5PushError=String(err?.message||err).slice(0,240);window.dispatchEvent(new Event("clue5-push-ready"));console.warn("Clue5 reminders unavailable",err);}
 });
+window.addEventListener("load",window.clue5LoadPush,{once:true});
 </script>
 </head><body>
 <header class="top"><div class="clue5-top-left"><button class="brand" id="homeLink"><img class="brand-mark" src="/favicon.png?v=3" alt="" aria-hidden="true" width="32" height="32"> <span>CLUE<b>5</b></span></button><button class="mini account-top-button" id="accountButton" type="button">♙ Sign in</button><button class="mini account-top-button" id="settingsButton" type="button" aria-label="Clue5 settings">⚙ Settings</button></div><div class="header-actions"><button class="mini" id="statsButton">▦ Archive</button></div></header>
@@ -667,4 +677,4 @@ $("reset").onclick=()=>{if(confirm("Erase all Clue5 data saved on this browser?"
  update();
  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(err=>console.warn('Clue5 offline setup unavailable:',err)));
 })();
-</script><script defer src="/assets/account.js?v=push2"></script></body></html>
+</script><script defer src="/assets/account.js?v=push3"></script></body></html>
