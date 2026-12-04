@@ -268,16 +268,18 @@ body{background:radial-gradient(ellipse at 50% 0,#302117 0,transparent 46%),#0c0
 .clue5-ad-label{font:11px/1.5 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#b8a990;margin:0 0 12px}
 /* Keep interactive guess controls free of nearby ads on narrow layouts. */
 @media(max-width:1099px){#game .clue5-sidebar-ad{display:none!important}}
-</style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+</style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.clue5PushState='load-failed';window.dispatchEvent(new Event('clue5-push-ready'))"></script>
 <script>
+window.clue5PushState="loading";
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 window.OneSignalDeferred.push(async function(OneSignal){
- if(location.origin!=="https://clue5.io")return;
+ if(location.origin!=="https://clue5.io"){window.clue5PushState="origin";window.dispatchEvent(new Event("clue5-push-ready"));return;}
  try {
- await OneSignal.init({appId:"b3361421-1cad-46b9-9bac-9bca7e72e809",safari_web_id:"web.onesignal.auto.665e4130-cb92-443f-ad4d-8156961c0995",serviceWorkerPath:"push/onesignal/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/push/onesignal/"},notifyButton:{enable:false},autoRegister:false,welcomeNotification:{disable:true}});
+ await OneSignal.init({appId:"b3361421-1cad-46b9-9bac-9bca7e72e809",serviceWorkerPath:"push/onesignal/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/push/onesignal/"},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[{type:"push",autoPrompt:false}]}},welcomeNotification:{disable:true}});
  window.clue5Push=OneSignal;
+ window.clue5PushState="ready";
  window.dispatchEvent(new Event("clue5-push-ready"));
- }catch(err){console.warn("Clue5 reminders unavailable",err);}
+ }catch(err){window.clue5PushState="init-failed";window.clue5PushError=String(err?.message||err).slice(0,240);window.dispatchEvent(new Event("clue5-push-ready"));console.warn("Clue5 reminders unavailable",err);}
 });
 </script>
 </head><body>
@@ -665,4 +667,4 @@ $("reset").onclick=()=>{if(confirm("Erase all Clue5 data saved on this browser?"
  update();
  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(err=>console.warn('Clue5 offline setup unavailable:',err)));
 })();
-</script><script defer src="/assets/account.js"></script></body></html>
+</script><script defer src="/assets/account.js?v=push2"></script></body></html>
