@@ -96,9 +96,30 @@
    body.innerHTML=tabs+'<p class="account-help">You can change these settings without creating an account.</p>'+
     '<label class="account-toggle"><span>Reduce animations<small>Minimize transitions and moving effects.</small></span><input id="settingReduced" type="checkbox" '+(pref.reducedMotion?'checked':'')+'></label>'+
     '<label class="account-toggle"><span>Automatic cloud sync<small>Only applies when signed in. Guest records remain on this browser.</small></span><input id="settingSync" type="checkbox" '+(pref.autoSync===false?'':'checked')+'></label>'+
+    '<h3>Daily Reminders</h3><p class="account-help" id="reminderStatus" role="status">Optional browser notifications for new daily cases. On iPhone or iPad, open Clue5 from your Home Screen.</p><button class="account-action secondary" id="reminderToggle" type="button" disabled>Checking notification availability…</button>'+
     '<button class="account-action secondary" id="settingExport" type="button">Download my progress backup</button>'+
     '<button class="account-action secondary" id="settingStats" type="button">View my archive</button>'+
     '<p class="account-help">Your existing guest records are preserved when you create an account or sign in. You can play without signing in.</p>';
+   const reminderToggle=document.getElementById('reminderToggle'),reminderStatus=document.getElementById('reminderStatus');
+   const updateReminder=()=>{
+    if(!reminderToggle.isConnected)return;
+    const os=window.clue5Push;
+    if(!os){reminderStatus.textContent='Notifications are not available yet on this device. Try refreshing, or open the installed Home Screen app on iPhone or iPad.';return;}
+    if(!os.Notifications.isPushSupported()){reminderStatus.textContent='This browser does not support push notifications. On iPhone or iPad, install Clue5 to your Home Screen first.';return;}
+    if(window.Notification?.permission==='denied'){reminderStatus.textContent='Notifications are blocked. You can enable them in your browser or device settings.';return;}
+    reminderToggle.disabled=false;
+    const subscribed=os.User.PushSubscription.optedIn;
+    reminderToggle.textContent=subscribed?'Disable daily reminders':'Enable daily reminders';
+    reminderStatus.textContent=subscribed?'Reminders enabled on this device.':'Optional notifications for new daily cases. No account required.';
+   };
+   updateReminder();
+   if(!window.clue5Push)window.addEventListener('clue5-push-ready',updateReminder,{once:true});
+   reminderToggle.onclick=async()=>{
+    const os=window.clue5Push;if(!os)return;
+    reminderToggle.disabled=true;
+    try{if(os.User.PushSubscription.optedIn)await os.User.PushSubscription.optOut();else {if(!os.Notifications.permission)await os.Notifications.requestPermission();if(os.Notifications.permission)await os.User.PushSubscription.optIn();}updateReminder();}
+    catch(err){reminderStatus.textContent='Could not change reminders. Please try again.';reminderToggle.disabled=false;}
+   };
    document.getElementById('settingReduced').onchange=e=>{pref.reducedMotion=e.target.checked;savePref();setMotion()};
    document.getElementById('settingSync').onchange=e=>{pref.autoSync=e.target.checked;savePref();if(pref.autoSync)syncNow(true)};
    document.getElementById('settingExport').onclick=()=>{
