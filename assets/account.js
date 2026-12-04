@@ -103,22 +103,30 @@
    const reminderToggle=document.getElementById('reminderToggle'),reminderStatus=document.getElementById('reminderStatus');
    const updateReminder=()=>{
     if(!reminderToggle.isConnected)return;
-    const os=window.clue5Push;
-    if(!os){const state=window.clue5PushState;const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;reminderStatus.textContent=state==='init-failed'?'Notification setup failed: '+window.clue5PushError:state==='origin'?'Open the official https://clue5.io site to enable reminders.':state==='load-failed'?'Notification service could not load. Check your connection or content blocker.':!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent)?'Open Clue5 as a Home Screen web app to enable reminders.':'Connecting to notification service…';reminderToggle.textContent='Notifications unavailable';return;}
-    if(!os.Notifications.isPushSupported()){reminderStatus.textContent='This browser does not support push notifications. On iPhone or iPad, install Clue5 to your Home Screen first.';return;}
-    if(window.Notification?.permission==='denied'){reminderStatus.textContent='Notifications are blocked. You can enable them in your browser or device settings.';return;}
-    reminderToggle.disabled=false;
-    const subscribed=os.User.PushSubscription.optedIn;
-    reminderToggle.textContent=subscribed?'Disable daily reminders':'Enable daily reminders';
-    reminderStatus.textContent=subscribed?'Reminders enabled on this device.':'Optional notifications for new daily cases. No account required.';
+    const os=window.clue5Push,state=window.clue5PushState;
+    if(!os){
+     reminderStatus.textContent=state==='init-failed'?'Notification setup failed: '+window.clue5PushError:state==='origin'?'Open https://clue5.io to enable reminders.':state==='load-failed'?'Notification service could not load. Retry the connection.':'Connecting to notification service…';
+     reminderToggle.disabled=state!=='load-failed'&&state!=='init-failed';
+     reminderToggle.textContent=state==='init-failed'?'Reload app':state==='load-failed'?'Retry connection':'Connecting…';return;
+    }
+    if(!os.Notifications.isPushSupported()){reminderStatus.textContent='Push is unsupported here. On iPhone or iPad, open Clue5 from the Home Screen.';reminderToggle.disabled=true;return;}
+    const sub=os.User.PushSubscription,permission=os.Notifications.permission;
+    const registered=Boolean(permission&&sub.optedIn&&sub.id&&sub.token);
+    reminderToggle.disabled=window.Notification?.permission==='denied';
+    reminderToggle.textContent=registered?'Disable daily reminders':sub.optedIn?'Retry subscription':'Enable daily reminders';
+    reminderStatus.textContent=(reminderToggle.disabled?'Notifications blocked in device settings.':registered?'Reminders enabled on this device.':sub.optedIn?'Registration incomplete. Retry subscription.':'Optional notifications for new daily cases.')+' Permission: '+(window.Notification?.permission||String(permission))+' · Subscription ID: '+(sub.id?'present':'missing')+' · Push token: '+(sub.token?'present':'missing');
    };
+   const onReady=()=>{if(!reminderToggle.isConnected){window.removeEventListener('clue5-push-ready',onReady);return;}updateReminder();};
+   window.addEventListener('clue5-push-ready',onReady);
+   const interval=setInterval(()=>{if(!reminderToggle.isConnected){clearInterval(interval);window.removeEventListener('clue5-push-ready',onReady);return;}if(!reminderToggle.dataset.busy)updateReminder();},1500);
    updateReminder();
-   if(!window.clue5Push)window.addEventListener('clue5-push-ready',updateReminder,{once:true});
    reminderToggle.onclick=async()=>{
-    const os=window.clue5Push;if(!os)return;
-    reminderToggle.disabled=true;
-    try{if(os.User.PushSubscription.optedIn)await os.User.PushSubscription.optOut();else {if(!os.Notifications.permission)await os.Notifications.requestPermission();if(os.Notifications.permission)await os.User.PushSubscription.optIn();}updateReminder();}
-    catch(err){reminderStatus.textContent='Could not change reminders. Please try again.';reminderToggle.disabled=false;}
+    const os=window.clue5Push;
+    if(!os){if(window.clue5PushState==='init-failed')location.reload();else if(window.clue5LoadPush){window.clue5PushAttempts=0;window.clue5LoadPush();}return;}
+    reminderToggle.disabled=true;reminderToggle.dataset.busy='1';
+    try{const sub=os.User.PushSubscription;if(sub.optedIn&&sub.id&&sub.token)await sub.optOut();else {if(!os.Notifications.permission)await os.Notifications.requestPermission();if(os.Notifications.permission)await sub.optIn();}updateReminder();}
+    catch(err){reminderStatus.textContent='Subscription error: '+String(err?.message||err).slice(0,160);reminderToggle.disabled=false;}
+    finally{delete reminderToggle.dataset.busy;}
    };
    document.getElementById('settingReduced').onchange=e=>{pref.reducedMotion=e.target.checked;savePref();setMotion()};
    document.getElementById('settingSync').onchange=e=>{pref.autoSync=e.target.checked;savePref();if(pref.autoSync)syncNow(true)};
