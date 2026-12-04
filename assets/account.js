@@ -104,7 +104,7 @@
    const updateReminder=()=>{
     if(!reminderToggle.isConnected)return;
     const os=window.clue5Push;
-    if(!os){reminderStatus.textContent='Notifications are not available yet on this device. Try refreshing, or open the installed Home Screen app on iPhone or iPad.';return;}
+    if(!os){const state=window.clue5PushState;const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;reminderStatus.textContent=state==='init-failed'?'Notification setup failed: '+window.clue5PushError:state==='origin'?'Open the official https://clue5.io site to enable reminders.':state==='load-failed'?'Notification service could not load. Check your connection or content blocker.':!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent)?'Open Clue5 as a Home Screen web app to enable reminders.':'Connecting to notification service…';reminderToggle.textContent='Notifications unavailable';return;}
     if(!os.Notifications.isPushSupported()){reminderStatus.textContent='This browser does not support push notifications. On iPhone or iPad, install Clue5 to your Home Screen first.';return;}
     if(window.Notification?.permission==='denied'){reminderStatus.textContent='Notifications are blocked. You can enable them in your browser or device settings.';return;}
     reminderToggle.disabled=false;
