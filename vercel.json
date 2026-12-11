@@ -20,5 +20,11 @@
       "src": "/",
       "dest": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily-email-cron",
+      "schedule": "0 15 * * *"
+    }
   ]
 }
