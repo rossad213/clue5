@@ -19,13 +19,14 @@ module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).json({error:'Method not allowed'});
  const secret=process.env.CRON_SECRET;
  const expected=Buffer.from('Bearer '+(secret||'')), supplied=Buffer.from(req.headers.authorization||'');
- if(!secret||expected.length!==supplied.length||!timingSafeEqual(expected,supplied))return res.status(401).json({error:'Unauthorized'});
+ if(!secret||expected.length!==supplied.length||!timingSafeEqual(expected,supplied)){console.warn('Clue5 scheduler: authorization failed');return res.status(401).json({error:'Unauthorized'});}
  if(!process.env.RESEND_REMINDERS_API_KEY)return res.status(503).json({error:'Not configured'});
  // Keep public sending disabled until the owner reviews the first draft.
  const live=process.env.CLUE5_EMAIL_LIVE==='true';
  const {day,at}=target(new Date());
- if(at.getTime()-Date.now()<60000)return res.json({skipped:'Today scheduling window has passed',day});
- const name='Clue5 Daily Reminder '+day;
+ if(live&&at.getTime()-Date.now()<60000){console.info('Clue5 scheduler: live scheduling window passed',day);return res.json({skipped:'Today scheduling window has passed',day});}
+ const name=(live?'Clue5 Daily Reminder ':'Clue5 Daily Reminder TEST ')+day;
+ console.info('Clue5 scheduler: starting',live?'live':'draft',day);
  try{
   let after='', existing=null;
   do{
@@ -43,7 +44,7 @@ module.exports=async(req,res)=>{
   if(!draft.id)throw Error('Missing broadcast ID');
   const check=await api('/broadcasts/'+draft.id);
   if(check.topic_id!==TOP||check.segment_id!==SEG)throw Error('Broadcast audience could not be verified; left as draft');
-  if(!live)return res.json({mode:'draft',day,id:draft.id});
+  if(!live){console.info('Clue5 scheduler: draft created',day,draft.id);return res.json({mode:'draft',day,id:draft.id});}
   await api('/broadcasts/'+draft.id+'/send','POST',{scheduled_at:at.toISOString()});
   return res.json({mode:'scheduled',day,at:at.toISOString(),id:draft.id});
  }catch(e){console.error('Clue5 scheduler:',e.message);return res.status(502).json({error:'Broadcast scheduling failed; review Resend drafts and logs'});}
