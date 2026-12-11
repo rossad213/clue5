@@ -97,10 +97,32 @@
     '<label class="account-toggle"><span>Reduce animations<small>Minimize transitions and moving effects.</small></span><input id="settingReduced" type="checkbox" '+(pref.reducedMotion?'checked':'')+'></label>'+
     '<label class="account-toggle"><span>Automatic cloud sync<small>Only applies when signed in. Guest records remain on this browser.</small></span><input id="settingSync" type="checkbox" '+(pref.autoSync===false?'':'checked')+'></label>'+
     '<h3>Daily Reminders</h3><p class="account-help" id="reminderStatus" role="status">Optional browser notifications for new daily cases. On iPhone or iPad, open Clue5 from your Home Screen.</p><button class="account-action secondary" id="reminderToggle" type="button" disabled>Checking notification availability…</button>'+
+    '<h3>Email Reminders</h3><p class="account-help" id="emailReminderStatus" role="status">Optional daily email at 2 PM Central. Sign in with a verified email to subscribe.</p><button class="account-action secondary" id="emailReminderToggle" type="button" disabled>Checking email preferences…</button>'+ 
     '<h3>Calendar Reminders</h3><p class="account-help">Choose a time (2:00 PM by default), download the calendar event and import it once. It repeats every day. No Clue5 installation or account required. Your calendar controls alerts and lets you edit or remove the event.</p><label for="clue5ReminderTime">Daily reminder time (local)</label><input id="clue5ReminderTime" type="time" value="14:00"><button class="account-action secondary" id="clue5Calendar" type="button">Add daily calendar reminder</button><button class="account-action secondary" id="clue5CalendarDisable" type="button" aria-expanded="false" aria-controls="clue5CalendarRemoveHelp">Disable calendar reminders</button><div id="clue5CalendarRemoveHelp" hidden><p class="account-help">Clue5 cannot delete events from your personal calendar. To stop all future reminders, remove the recurring event named <strong>Clue5 - Play today</strong> (or the older Clue5 reminder title) in your calendar:</p><p class="account-help"><strong>Apple Calendar:</strong> Search for Clue5, open an upcoming reminder, tap Delete Event, and choose Delete All Future Events if offered.</p><p class="account-help"><strong>Google Calendar:</strong> Search for Clue5, open an upcoming reminder, select Delete, then This and following events or All events.</p><p class="account-help"><strong>Outlook:</strong> Search for Clue5, open the recurring reminder, and choose to delete the series rather than a single occurrence.</p><p class="account-help">If you imported the reminder more than once, remove each Clue5 series. Your calendar may use slightly different wording. Removing a series does not affect push or email reminders.</p></div>'+
     '<button class="account-action secondary" id="settingExport" type="button">Download my progress backup</button>'+
     '<button class="account-action secondary" id="settingStats" type="button">View my archive</button>'+
     '<p class="account-help">Your existing guest records are preserved when you create an account or sign in. You can play without signing in.</p>';
+   const emailButton=document.getElementById('emailReminderToggle'),emailStatus=document.getElementById('emailReminderStatus');
+   let emailEnabled=null;
+   async function emailPreference(enabled){
+    emailButton.disabled=true;
+    try{
+     const token=await activeToken();
+     if(!token){emailStatus.textContent='Sign in with a verified email to receive optional daily email reminders.';emailButton.textContent='Sign in to subscribe';emailButton.onclick=()=>draw('account');return;}
+     const response=await fetch('/api/email-reminders',{method:enabled===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:enabled===undefined?undefined:JSON.stringify({enabled}),cache:'no-store'});
+     const result=await response.json();
+     if(!response.ok)throw Error(result.error||'Email reminders unavailable');
+     if(!emailButton.isConnected)return;
+     emailEnabled=result.enabled===true;
+     emailStatus.textContent=emailEnabled?'Subscribed for daily email reminders at 2 PM Central. You can unsubscribe here or in any reminder email.':'Receive one daily Clue5 reminder email at 2 PM Central. Optional; unsubscribe anytime.';
+     emailButton.textContent=emailEnabled?'Disable email reminders':'Enable email reminders';
+     emailButton.onclick=()=>emailPreference(!emailEnabled);
+    }catch(e){
+     emailEnabled=null;emailStatus.textContent=e.message||'Email reminders unavailable';
+     emailButton.textContent='Retry email preferences';emailButton.onclick=()=>emailPreference();
+    }finally{emailButton.disabled=false}
+   }
+   emailPreference();
    const reminderToggle=document.getElementById('reminderToggle'),reminderStatus=document.getElementById('reminderStatus');
    const updateReminder=()=>{
     if(!reminderToggle.isConnected)return;
